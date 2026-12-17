@@ -1,0 +1,274 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "id": "afa3ed73",
+      "metadata": {
+        "id": "afa3ed73"
+      },
+      "source": [
+        "# CodeAlpha Task 1 - FAQ Chatbot\n",
+        "\n",
+        "**CodeAlpha AI Internship Project**"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 13,
+      "id": "7024c00c",
+      "metadata": {
+        "id": "7024c00c"
+      },
+      "outputs": [],
+      "source": [
+        "!pip -q install gradio scikit-learn"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "38e824c9",
+      "metadata": {
+        "id": "38e824c9"
+      },
+      "source": [
+        "## Step 2: Import libraries"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "59b48708",
+      "metadata": {
+        "id": "59b48708"
+      },
+      "outputs": [],
+      "source": [
+        "import re\n",
+        "import gradio as gr\n",
+        "from sklearn.feature_extraction.text import TfidfVectorizer\n",
+        "from sklearn.metrics.pairwise import cosine_similarity"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "9e939158",
+      "metadata": {
+        "id": "9e939158"
+      },
+      "source": [
+        "## Step 3: Prepare FAQs\n",
+        "You can change these questions and answers to match any topic. This example is about a college."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "112f49a0",
+      "metadata": {
+        "id": "112f49a0",
+        "outputId": "a8a38de9-1f58-4bac-8a21-20ece004f828",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        }
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Number of FAQs loaded: 8\n"
+          ]
+        }
+      ],
+      "source": [
+        "faqs = [\n",
+        "    {\"question\": \"What are the college working hours?\", \"answer\": \"The college usually works from 9 AM to 4 PM.\"},\n",
+        "    {\"question\": \"How can I pay my college fees?\", \"answer\": \"You can pay the fees through the college office or the official online payment portal.\"},\n",
+        "    {\"question\": \"Where is the library?\", \"answer\": \"The library is located inside the main academic block.\"},\n",
+        "    {\"question\": \"How do I get my ID card?\", \"answer\": \"Contact the college office with your admission details to get your ID card.\"},\n",
+        "    {\"question\": \"When do examinations start?\", \"answer\": \"Please check the official college notice board or website for the examination timetable.\"},\n",
+        "    {\"question\": \"Is attendance compulsory?\", \"answer\": \"Yes. Students should follow the attendance rules provided by the college.\"},\n",
+        "    {\"question\": \"How can I contact the college?\", \"answer\": \"Please contact the college office using the official phone number or email address.\"},\n",
+        "    {\"question\": \"Are there placement opportunities?\", \"answer\": \"Contact the placement cell for information about current placement opportunities.\"}\n",
+        "]\n",
+        "\n",
+        "questions = [item[\"question\"] for item in faqs]\n",
+        "answers = [item[\"answer\"] for item in faqs]\n",
+        "\n",
+        "print(\"Number of FAQs loaded:\", len(faqs))"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "326248f9",
+      "metadata": {
+        "id": "326248f9"
+      },
+      "source": [
+        "## Step 4: Preprocess and match questions\n",
+        "The text is converted to lowercase and cleaned. TF-IDF and cosine similarity are used to find the closest FAQ."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "04e62e9e",
+      "metadata": {
+        "id": "04e62e9e"
+      },
+      "outputs": [],
+      "source": [
+        "def clean_text(text):\n",
+        "    text = text.lower()\n",
+        "    text = re.sub(r\"[^a-z0-9\\\\s]\", \" \", text)\n",
+        "    text = re.sub(r\"\\\\s+\", \" \", text).strip()\n",
+        "    return text\n",
+        "\n",
+        "clean_questions = [clean_text(q) for q in questions]\n",
+        "vectorizer = TfidfVectorizer()\n",
+        "faq_vectors = vectorizer.fit_transform(clean_questions)\n",
+        "\n",
+        "def chatbot_response(user_question):\n",
+        "    if not user_question.strip():\n",
+        "        return \"Please type a question.\"\n",
+        "\n",
+        "    cleaned = clean_text(user_question)\n",
+        "    user_vector = vectorizer.transform([cleaned])\n",
+        "    scores = cosine_similarity(user_vector, faq_vectors)[0]\n",
+        "    best_index = scores.argmax()\n",
+        "    best_score = scores[best_index]\n",
+        "\n",
+        "    if best_score < 0.12:\n",
+        "        return \"Sorry, I could not find a matching answer. Please ask another question or contact the college office.\"\n",
+        "\n",
+        "    return answers[best_index]"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "fbac6b6c",
+      "metadata": {
+        "id": "fbac6b6c"
+      },
+      "source": [
+        "## Step 5: Test the chatbot"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "f86ea6fc",
+      "metadata": {
+        "id": "f86ea6fc",
+        "outputId": "357b0c51-9380-45b2-93d2-faf765597bb9",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        }
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "The library is located inside the main academic block.\n",
+            "You can pay the fees through the college office or the official online payment portal.\n"
+          ]
+        }
+      ],
+      "source": [
+        "print(chatbot_response(\"Where can I find the library?\"))\n",
+        "print(chatbot_response(\"How do I pay fees?\"))"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "3f506bc8",
+      "metadata": {
+        "id": "3f506bc8"
+      },
+      "source": [
+        "## Step 6: Create the chatbot interface\n",
+        "Run this cell to open the chatbot. In Google Colab, Gradio will display a public demo link."
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "id": "4e9adc49",
+      "metadata": {
+        "id": "4e9adc49",
+        "outputId": "d3bc7e1d-f5eb-4e2c-a53d-e57bdd4eada0",
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 610
+        }
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Colab notebook detected. To show errors in colab notebook, set debug=True in launch()\n",
+            "* Running on public URL: https://4e7fe597367668a2ec.gradio.live\n",
+            "\n",
+            "This share link is temporary and will last for up to 1 week (best effort). For free permanent hosting and GPU upgrades, run `gradio deploy` from the terminal in the working directory to deploy to Hugging Face Spaces (https://huggingface.co/spaces)\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<IPython.core.display.HTML object>"
+            ],
+            "text/html": [
+              "<div><iframe src=\"https://4e7fe597367668a2ec.gradio.live\" width=\"100%\" height=\"500\" allow=\"autoplay; camera; microphone; clipboard-read; clipboard-write;\" frameborder=\"0\" allowfullscreen></iframe></div>"
+            ]
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": []
+          },
+          "metadata": {},
+          "execution_count": 12
+        }
+      ],
+      "source": [
+        "demo = gr.Interface(\n",
+        "    fn=chatbot_response,\n",
+        "    inputs=gr.Textbox(lines=2, placeholder=\"Ask a question about the college...\"),\n",
+        "    outputs=gr.Textbox(label=\"Chatbot Answer\"),\n",
+        "    title=\"College FAQ Chatbot\",\n",
+        "    description=\"Ask questions about college hours, fees, library, exams and more.\"\n",
+        ")\n",
+        "\n",
+        "demo.launch(share=True)"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "id": "3ca12408",
+      "metadata": {
+        "id": "3ca12408"
+      },
+      "source": [
+        "## Conclusion\n",
+        "This project uses text preprocessing, TF-IDF vectorization and cosine similarity to match a user's question with the most similar FAQ and return its answer."
+      ]
+    }
+  ],
+  "metadata": {
+    "colab": {
+      "provenance": []
+    },
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}
